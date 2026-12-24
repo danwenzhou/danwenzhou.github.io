@@ -1,0 +1,27 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+export async function getStaticPaths() {
+  const posts = await getCollection("blog", ({ data }) => !data.draft);
+  return posts.map(post => ({ params: { slug: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const fmt = post.data.date.toLocaleDateString("zh-CN", { year:"numeric", month:"long", day:"numeric" });
+---
+<Base title={`${post.data.title} — The Quiet Journal`} description={post.data.description}>
+  <article class="wrap article-page">
+    <a class="back-link" href="/archive/">← 返回文章归档</a>
+    <header class="article-header">
+      <p class="eyebrow">NOTES & THOUGHTS · {fmt}</p>
+      <h1>{post.data.title}</h1>
+      <p class="article-desc">{post.data.description}</p>
+      <div class="tag-list">{post.data.tags.map(tag=><span>{tag}</span>)}</div>
+    </header>
+    <div class="article-layout">
+      <div class="prose"><Content /></div>
+      {headings.length > 0 && <aside class="toc"><p>ON THIS PAGE</p>{headings.filter(h=>h.depth<=3).map(h=><a href={`#${h.slug}`}>{h.text}</a>)}</aside>}
+    </div>
+    <div class="article-end"><span>✧</span><p>感谢你读到这里。</p><a href="/archive/">继续阅读 →</a></div>
+  </article>
+</Base>

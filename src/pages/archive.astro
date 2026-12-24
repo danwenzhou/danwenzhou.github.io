@@ -1,0 +1,43 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+const posts = (await getCollection("blog", ({ data }) => !data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const index = posts.map(p => ({ title:p.data.title, description:p.data.description, tags:p.data.tags, date:p.data.date.toISOString().slice(0,10), url:`/blog/${p.id}/`, body:p.body ?? "" }));
+const years = [...new Set(posts.map(p => p.data.date.getFullYear()))];
+---
+<Base title="文章归档 — The Quiet Journal" description="所有文章与随笔的时间归档。">
+  <div class="wrap inner-page">
+    <p class="eyebrow">THE ARCHIVE</p><h1 class="page-title">Words, collected<br /><em>over time.</em></h1>
+    <div class="search-wrap"><span>⌕</span><input id="search" type="search" placeholder="搜索标题、正文或标签……" aria-label="搜索文章" /></div>
+    <div id="results-count" class="results-count">{posts.length} 篇文章</div>
+    <div id="archive-list">
+      {years.map(year => <section class="year-group"><h2>{year}</h2><div class="post-list">
+        {posts.filter(p => p.data.date.getFullYear() === year).map(post => <a class="post-row searchable" href={`/blog/${post.id}/`} data-search={`${post.data.title} ${post.data.description} ${post.data.tags.join(" ")} ${post.body ?? ""}`}>
+          <time>{post.data.date.toLocaleDateString("zh-CN",{month:"2-digit",day:"2-digit"})}</time><div class="post-main"><h3>{post.data.title}</h3><p>{post.data.description}</p><div class="tag-list">{post.data.tags.map(tag=><span>{tag}</span>)}</div></div><span class="post-arrow">↗</span>
+        </a>)}
+      </div></section>)}
+      {posts.length === 0 && <div class="empty-state"><h3>暂时还没有文章。</h3><p>把第一篇 Markdown 放进 <code>src/content/blog/</code> 就好。</p></div>}
+    </div>
+    <div id="no-results" class="empty-state" hidden><h3>没有找到相关内容。</h3><p>换个关键词试试看。</p></div>
+  </div>
+  <script>
+    const input = document.querySelector("#search");
+    const rows = [...document.querySelectorAll(".searchable")];
+    const groups = [...document.querySelectorAll(".year-group")];
+    const count = document.querySelector("#results-count");
+    const empty = document.querySelector("#no-results");
+    input?.addEventListener("input", () => {
+      const q = input.value.trim().toLocaleLowerCase();
+      let visible = 0;
+      rows.forEach(row => {
+        const show = row.dataset.search.toLocaleLowerCase().includes(q);
+        row.hidden = !show;
+        if (show) visible++;
+      });
+      groups.forEach(group => group.hidden = !group.querySelector(".searchable:not([hidden])"));
+      count.textContent = `${visible} 篇文章`;
+      empty.hidden = visible !== 0;
+    });
+  </script>
+</Base>
